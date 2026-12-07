@@ -513,12 +513,12 @@ body {
 
       <form id="login-form" class="stack-md">
         <label class="field">
-          <span>Email</span>
-          <input type="email" id="login-email" required placeholder="Mike@floriangreenhouse.com" autocomplete="username" />
+          <span>Name (First &amp; Last)</span>
+          <input type="text" id="login-email" required placeholder="First & Last Name" autocomplete="username" />
         </label>
         <label class="field">
-          <span>Password</span>
-          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+          <span>4-Digit PIN</span>
+          <input type="password" id="login-password" required placeholder="••••" autocomplete="current-password" />
         </label>
         <div id="login-error" class="error-text hidden"></div>
         <button type="submit" class="btn btn-primary btn-full">Sign In</button>
@@ -1092,8 +1092,8 @@ body {
 // Fill them in after running supabase/schema.sql & supabase/seed.sql to enable multi-rep cloud sync.
 
 window.FLORIAN_CONFIG = {
-  SUPABASE_URL: 'https://isrhilqzsbvqxeybudqb.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_hDeVJ0YWRvOgHxL-47o9sg__4UMX-xR',
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
 };
 
 // ==================== js/catalog-data.js ====================
@@ -1556,6 +1556,12 @@ function generateId(prefix = 'id') {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+// Wraps 4-digit PINs so they satisfy Supabase Auth's 6+ character minimum transparently
+function normalizePinPassword(raw) {
+  const s = String(raw || '').trim();
+  return /^\d{4}$/.test(s) ? `FSP-PIN-${s}` : s;
+}
+
 class DataStore {
   constructor() {
     this.mode = 'local'; // 'local' | 'supabase'
@@ -1653,12 +1659,30 @@ class DataStore {
   }
 
   // --- Auth ---
-  async signIn(email, password) {
-    const cleanEmail = (email || '').trim().toLowerCase();
+  async signIn(identifier, password) {
+    const cleanInput = (identifier || '').trim();
+    const cleanLower = cleanInput.toLowerCase();
+    const rawPass = String(password || '').trim();
+    const mappedPass = normalizePinPassword(rawPass);
+
     if (this.mode === 'supabase') {
+      let email = cleanLower;
+      if (!email.includes('@')) {
+        const { data: lookedUp, error: rpcErr } = await this.supabase.rpc('lookup_rep_email', {
+          identifier: cleanInput,
+        });
+        if (rpcErr) {
+          throw new Error('Could not look up name. Run the updated SQL snippet in Supabase or sign in with email.');
+        }
+        if (!lookedUp) {
+          throw new Error(`No sales rep found named "${cleanInput}".`);
+        }
+        email = String(lookedUp).trim().toLowerCase();
+      }
+
       const { data, error } = await this.supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
+        email,
+        password: mappedPass,
       });
       if (error) throw new Error(error.message);
       this.currentUser = await this._loadSupabaseProfile(data.user);
@@ -1667,10 +1691,12 @@ class DataStore {
 
     const reps = readJSON(STORAGE_KEYS.REPS, INITIAL_REPS);
     const match = reps.find(
-      (r) => r.email.toLowerCase() === cleanEmail && r.password === password
+      (r) =>
+        (r.email.toLowerCase() === cleanLower || r.name.toLowerCase() === cleanLower) &&
+        (r.password === rawPass || r.password === mappedPass)
     );
     if (!match) {
-      throw new Error('Invalid email or password.');
+      throw new Error('Invalid name/email or PIN.');
     }
     this.currentUser = match;
     localStorage.setItem(STORAGE_KEYS.SESSION, match.id);
@@ -1804,19 +1830,57 @@ class DataStore {
   }
 
   async saveRep(rep) {
+    const slug = (rep.name || 'rep').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'rep';
+    const email = (rep.email || '').trim() || `${slug}@florian.internal`;
     const clean = {
       id: rep.id || generateId('rep'),
       name: (rep.name || '').trim(),
       title: (rep.title || 'Sales Representative').trim(),
       ext: (rep.ext || '').trim(),
       direct: (rep.direct || '').trim(),
-      email: (rep.email || '').trim(),
+      email,
       role: rep.role === 'admin' ? 'admin' : 'rep',
     };
 
     if (this.mode === 'supabase') {
-      const { error } = await this.supabase.from('profiles').upsert(clean);
+      // Editing an existing rep profile
+      if (rep.id) {
+        const { error } = await this.supabase.from('profiles').upsert(clean);
+        if (error) throw new Error(error.message);
+        return clean;
+      }
+
+      // Creating a brand-new rep from the page via a non-persistent Supabase client (keeps Admin logged in!)
+      const pin = String(rep.password || '').trim();
+      if (!/^\d{4}$/.test(pin)) {
+        throw new Error('Please enter a 4-digit PIN for the new user.');
+      }
+      const cfg = this.getSupabaseConfig();
+      const { createClient } = await import(
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'
+      );
+      const tempClient = createClient(cfg.url, cfg.anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const { data, error } = await tempClient.auth.signUp({
+        email: clean.email,
+        password: normalizePinPassword(pin),
+        options: {
+          data: {
+            name: clean.name,
+            title: clean.title,
+            ext: clean.ext,
+            direct: clean.direct,
+            role: clean.role,
+          },
+        },
+      });
       if (error) throw new Error(error.message);
+      if (data?.user?.id) {
+        clean.id = data.user.id;
+        // Upsert profile directly as well (succeeds for admins even before trigger runs)
+        await this.supabase.from('profiles').upsert(clean);
+      }
       return clean;
     }
 
@@ -1826,7 +1890,7 @@ class DataStore {
       clean.password = rep.password ? rep.password : reps[idx].password;
       reps[idx] = clean;
     } else {
-      clean.password = rep.password || 'sales';
+      clean.password = rep.password || '1234';
       reps.push(clean);
     }
     writeJSON(STORAGE_KEYS.REPS, reps);
@@ -3140,8 +3204,8 @@ function openRepModal(rep) {
           <input type="text" id="rm-direct" value="${rep?.direct || ''}" />
         </label>
         <label class="field">
-          <span>Email</span>
-          <input type="email" id="rm-email" required value="${rep?.email || ''}" />
+          <span>Email (shown on PDF)</span>
+          <input type="email" id="rm-email" required value="${rep?.email || ''}" placeholder="name@floriangreenhouse.com" />
         </label>
         <label class="field">
           <span>Role</span>
@@ -3152,13 +3216,20 @@ function openRepModal(rep) {
         </label>
       </div>
       ${
-        store.mode === 'local'
+        !isEdit
           ? `<label class="field">
-              <span>Local Login Password ${isEdit ? '(leave blank to keep current)' : ''}</span>
-              <input type="text" id="rm-pass" placeholder="${isEdit ? 'Unchanged' : 'sales'}" />
+              <span>4-Digit Login PIN</span>
+              <input type="text" id="rm-pass" required inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="e.g. 1234" />
+            </label>
+            <p class="muted sm-text">They will sign in using their <strong>First &amp; Last Name</strong> and this <strong>4-digit PIN</strong>.</p>`
+          : store.mode === 'local'
+          ? `<label class="field">
+              <span>4-Digit Login PIN (leave blank to keep current)</span>
+              <input type="text" id="rm-pass" inputmode="numeric" maxlength="4" placeholder="Unchanged" />
             </label>`
-          : `<p class="muted sm-text">In Supabase Mode, invite new users via Supabase Auth Dashboard and match their profile here.</p>`
+          : `<p class="muted sm-text">To reset an existing user's PIN in Supabase Mode, update their password in Supabase Auth.</p>`
       }
+      <div id="rm-error" class="error-text hidden"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
         <button type="button" class="btn btn-outline" id="rm-cancel">Cancel</button>
         <button type="submit" class="btn btn-primary">${isEdit ? 'Save Rep' : 'Add Rep'}</button>
@@ -3169,21 +3240,32 @@ function openRepModal(rep) {
   $('rm-cancel').addEventListener('click', closeModal);
   $('rep-modal-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await store.saveRep({
-      id: rep?.id || null,
-      name: $('rm-name').value,
-      title: $('rm-title').value,
-      ext: $('rm-ext').value,
-      direct: $('rm-direct').value,
-      email: $('rm-email').value,
-      role: $('rm-role').value,
-      password: $('rm-pass')?.value || '',
-    });
-    state.reps = await store.getReps();
-    populateRepDropdowns();
-    renderRepsTable();
-    closeModal();
-    showToast(isEdit ? 'Rep updated' : 'Rep added');
+    const errEl = $('rm-error');
+    if (errEl) errEl.classList.add('hidden');
+    try {
+      await store.saveRep({
+        id: rep?.id || null,
+        name: $('rm-name').value,
+        title: $('rm-title').value,
+        ext: $('rm-ext').value,
+        direct: $('rm-direct').value,
+        email: $('rm-email').value,
+        role: $('rm-role').value,
+        password: $('rm-pass')?.value || '',
+      });
+      state.reps = await store.getReps();
+      populateRepDropdowns();
+      renderRepsTable();
+      closeModal();
+      showToast(isEdit ? 'Rep updated' : 'New rep created — ready to sign in with Name + 4-digit PIN');
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } else {
+        showToast(err.message);
+      }
+    }
   });
 }
 
