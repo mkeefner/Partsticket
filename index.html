@@ -875,6 +875,13 @@ body {
                 <span>Discount Amount</span>
                 <span id="sum-discount">-$0.00</span>
               </div>
+              <div class="summary-line subtle" id="row-dealer-extra5" style="padding: 4px 0 6px; gap: 8px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text);">
+                  <input type="checkbox" id="q-dealer-extra5" style="width:15px; height:15px; accent-color:var(--primary); cursor:pointer;" />
+                  <span>Dealer +5% off discounted</span>
+                </label>
+                <span id="sum-dealer-extra5">-$0.00</span>
+              </div>
 
               <!-- Sales Tax -->
               <div class="summary-control">
@@ -1517,11 +1524,17 @@ function calculateQuoteTotals(quote, settings) {
 
   const discountPercent = Math.min(100, Math.max(0, Number(quote.discountPercent) || 0));
   const discountAmount = round2(materialCost * (discountPercent / 100));
+  const afterPrimaryDiscount = Math.max(0, round2(materialCost - discountAmount));
+
+  // Optional compounding Dealer additional 5% off the already-discounted material cost
+  const dealerExtra5 = Boolean(quote.dealerExtra5);
+  const dealerExtra5Amount = dealerExtra5 ? round2(afterPrimaryDiscount * 0.05) : 0;
+  const totalDiscountAmount = round2(discountAmount + dealerExtra5Amount);
 
   // E.S.C. (Energy Surcharge) is a non-taxable fee equal to $1.00 per total SqFt
   const surchargeAmount = round2(totalSqFt);
 
-  const netMaterialCost = Math.max(0, round2(materialCost - discountAmount));
+  const netMaterialCost = Math.max(0, round2(afterPrimaryDiscount - dealerExtra5Amount));
 
   const { rate: salesTaxRate, source: taxSource } = resolveSalesTaxRate(quote, settings);
   const salesTaxAmount = round2(netMaterialCost * (salesTaxRate / 100));
@@ -1548,6 +1561,9 @@ function calculateQuoteTotals(quote, settings) {
     totalWeight,
     discountPercent,
     discountAmount,
+    dealerExtra5,
+    dealerExtra5Amount,
+    totalDiscountAmount,
     surchargeAmount,
     netMaterialCost,
     salesTaxRate,
@@ -2284,6 +2300,14 @@ function renderPrintableOrderHTML(quote, rep, settings) {
                 </tr>`
               : ''
           }
+          ${
+            totals.dealerExtra5Amount > 0
+              ? `<tr>
+                  <td>Additional Dealer Discount (5%):</td>
+                  <td class="po-right">-${formatCurrency(totals.dealerExtra5Amount)}</td>
+                </tr>`
+              : ''
+          }
           <tr>
             <td>${taxLabel}</td>
             <td class="po-right">${taxDisplay}</td>
@@ -2446,6 +2470,7 @@ function createBlankQuote() {
     },
     items: [],
     discountPercent: 0,
+    dealerExtra5: false,
     surchargeType: 'flat',
     surchargeValue: 0,
     taxOverride: '',
@@ -2644,6 +2669,10 @@ function bindStaticEvents() {
   bindQuoteField('q-discount-pct', (v) => {
     state.quote.discountPercent = Number(v) || 0;
   });
+  $('q-dealer-extra5').addEventListener('change', (e) => {
+    state.quote.dealerExtra5 = Boolean(e.target.checked);
+    updateTotalsUI();
+  });
   bindQuoteField('q-tax-override', (v) => (state.quote.taxOverride = v));
   bindQuoteField('q-box-count', (v) => (state.quote.boxCount = Number(v) || 0));
   bindQuoteField('q-box-rate', (v) => (state.quote.boxRate = Number(v) || 0));
@@ -2788,6 +2817,7 @@ function hydrateBuilderForm() {
   $('q-discount-pct').value = q.discountPercent || 0;
   const presetMatch = DISCOUNT_PRESETS.find((d) => d.percent === Number(q.discountPercent));
   $('q-discount-preset').value = presetMatch ? String(presetMatch.percent) : '0';
+  $('q-dealer-extra5').checked = Boolean(q.dealerExtra5);
 
   $('q-tax-override').value = q.taxOverride ?? '';
   $('q-box-count').value = q.boxCount ?? 1;
@@ -2993,6 +3023,8 @@ function updateTotalsUI() {
   $('sum-material').textContent = formatCurrency(t.materialCost);
   $('sum-discount').textContent = `-${formatCurrency(t.discountAmount)}`;
   $('row-discount').style.opacity = t.discountAmount > 0 ? '1' : '0.5';
+  $('sum-dealer-extra5').textContent = `-${formatCurrency(t.dealerExtra5Amount)}`;
+  $('row-dealer-extra5').style.opacity = t.dealerExtra5 ? '1' : '0.6';
   $('sum-esc').textContent = formatCurrency(t.surchargeAmount);
 
   if (t.taxSource === 'sc-auto') {
@@ -3264,7 +3296,7 @@ function exportFilteredQuotesCSV() {
       t.totalWeight,
       t.materialCost.toFixed(2),
       t.discountPercent,
-      t.discountAmount.toFixed(2),
+      t.totalDiscountAmount.toFixed(2),
       t.salesTaxAmount.toFixed(2),
       t.boxingTotal.toFixed(2),
       t.surchargeAmount.toFixed(2),
