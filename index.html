@@ -727,12 +727,12 @@ body {
               <div id="add-tab-custom-glass" class="add-tab-panel">
                 <div class="form-grid-4">
                   <label class="field">
-                    <span>Length (in)</span>
-                    <input type="number" id="cg-length" min="1" step="0.125" value="30" />
+                    <span>Width/Base (in)</span>
+                    <input type="number" id="cg-width" min="1" step="0.125" value="30" />
                   </label>
                   <label class="field">
-                    <span>Width (in)</span>
-                    <input type="number" id="cg-width" min="1" step="0.125" value="46" />
+                    <span>Length (in)</span>
+                    <input type="number" id="cg-length" min="1" step="0.125" value="46" />
                   </label>
                   <label class="field">
                     <span>Glass Tier</span>
@@ -1094,6 +1094,10 @@ body {
                   <span>Super Low-E Upcharge (+$/sqft)</span>
                   <input type="number" id="set-cg-best" step="0.01" min="0" />
                 </label>
+                <label class="field">
+                  <span>Custom Glass Min SqFt</span>
+                  <input type="number" id="set-cg-min-sqft" step="1" min="1" />
+                </label>
               </div>
               <button type="submit" class="btn btn-primary">Save Defaults</button>
             </form>
@@ -1164,11 +1168,12 @@ const COMPANY_DEFAULTS = {
   freightMarkup: 2.25,
   ccFeePercent: 4.0,
   customGlassRates: {
-    good: 37.0,          // CL/CL base per sqft
-    betterUpcharge: 13.75, // G70/CL (+13.75 => $50.75/sqft)
-    bestUpcharge: 24.0,    // 55/27 (+24.00 => $61.00/sqft)
+    good: 37.0,          // Clear Insulated base per sqft
+    betterUpcharge: 13.75, // Low-E (+13.75 => $50.75/sqft)
+    bestUpcharge: 24.0,    // Super Low-E (+24.00 => $61.00/sqft)
     trapAddon: 100.0,
     shapeAddon: 275.0,
+    minSqFt: 3,
   },
   termsText: `Please review the terms and specifications within this "Parts Order" and call the above listed salesperson with any modifications or changes. If the above-described system meets to your satisfaction, please sign this Sales Order below and return it to us as soon as possible together with your payment of the above Payment Amount. Payment may be made by wire transfer, cashier's check, money order, certified check, personal check or most major credit cards (please include your account information below). A 4% Credit Card Fee Will Be Added to All Credit Card Payments. This payment constitutes full and final settlement of the allocation of primary raw materials and any remittance is not cancelable. By executing this Sales Agreement and including your credit card information below, you hereby authorize that your credit card be charged the Deposit Amount. Upon our receipt and acceptance of your order and deposit, we will send you an order acknowledgment and confirmation. The balance of the Purchase Price due shall be due COD but arrangements may be made to pay prior to shipping pursuant to terms provided by Florian in order to avoid additional COD charges. This document constitutes an offer from CUSTOMER to FLORIAN SOLAR PRODUCTS, L.L.C. ("Florian") upon the terms stated herein which shall be irrevocable for a term of ten (10) days. CUSTOMER and Florian shall be fully bound by all terms of the Sales Order upon acceptance of CUSTOMER's offer by Florian within the ten (10) day offer period pursuant to the terms herein.
 
@@ -1423,19 +1428,21 @@ function formatQuoteNumber(quote, rep) {
 
 /**
  * Custom Glass Calculator
- * - Raw SqFt = (L * W) / 144
- * - Billed SqFt: rounded to nearest even number, minimum 5 sq ft
+ * - Raw SqFt = (Width/Base * Length) / 144
+ * - Billed SqFt: minimum minSqFt (default 3); above min, always rounds UP to next even sq ft
  * - Weight: 3.5 × SqFt
- * - Good (CL/CL): $37.00/sqft
- * - Better (G70/CL): $37.00 + $13.75 = $50.75/sqft
- * - Best (55/27): $37.00 + $24.00 = $61.00/sqft
+ * - Clear Insulated: $37.00/sqft
+ * - Low-E: $37.00 + $13.75 = $50.75/sqft
+ * - Super Low-E: $37.00 + $24.00 = $61.00/sqft
  * - Trap: +$100, Shape: +$275
  */
 function calculateCustomGlass({ lengthIn, widthIn, tier, shape, rates }) {
-  const L = Math.max(0, Number(lengthIn) || 0);
   const W = Math.max(0, Number(widthIn) || 0);
-  const rawSqFt = (L * W) / 144;
-  const sqft = rawSqFt <= 0 ? 0 : rawSqFt <= 5 ? 5 : Math.round(rawSqFt / 2) * 2;
+  const L = Math.max(0, Number(lengthIn) || 0);
+  const minSqFt = Math.max(0, Number(rates?.minSqFt ?? 3));
+  const rawSqFt = (W * L) / 144;
+  const cleanRaw = Math.round(rawSqFt * 1e6) / 1e6;
+  const sqft = cleanRaw <= 0 ? 0 : cleanRaw <= minSqFt ? minSqFt : Math.ceil(cleanRaw / 2) * 2;
 
   const baseRate = Number(rates?.good ?? 37.0);
   const betterUp = Number(rates?.betterUpcharge ?? 13.75);
@@ -1467,10 +1474,11 @@ function calculateCustomGlass({ lengthIn, widthIn, tier, shape, rates }) {
   const estimatedWeight = sqft > 0 ? round2(sqft * 3.5) : 0;
 
   const shapeSuffix = shape === 'rect' ? '' : ` — ${shapeLabel}`;
-  const description = `Custom Glass ${tierLabel}${shapeSuffix} (${L}" × ${W}", ${sqft} sq ft)`;
+  const description = `Custom Glass ${tierLabel}${shapeSuffix} (${W}" × ${L}", ${sqft} sq ft)`;
 
   return {
     rawSqFt: round2(rawSqFt),
+    minSqFt,
     sqft,
     ratePerSqFt,
     shapeAddon,
@@ -2913,7 +2921,7 @@ function updateCustomGlassPreview() {
   });
   $('cg-desc-preview').textContent = calc.description;
   $('cg-math-preview').textContent =
-    `Actual ${calc.rawSqFt} sq ft → Billed ${calc.sqft} sq ft (nearest even, min 5) × ${formatCurrency(calc.ratePerSqFt)}/sqft` +
+    `Actual ${calc.rawSqFt} sq ft → Billed ${calc.sqft} sq ft (round up even, min ${calc.minSqFt}) × ${formatCurrency(calc.ratePerSqFt)}/sqft` +
     (calc.shapeAddon ? ` + ${formatCurrency(calc.shapeAddon)} shape` : '') +
     ` = ${formatCurrency(calc.unitPrice)} each • ${calc.estimatedWeight} lbs (3.5× sq ft)`;
 }
@@ -3387,6 +3395,7 @@ function renderQuotesTable() {
             <button class="btn btn-outline btn-sm" data-open-q="${q.id}">Open</button>
             <button class="btn btn-ghost btn-sm" data-dup-q="${q.id}">Duplicate</button>
             <button class="btn btn-ghost btn-sm" data-print-q="${q.id}">PDF</button>
+            ${(q.status || 'Draft') === 'Draft' ? `<button class="btn btn-ghost btn-sm danger-text" data-del-q="${q.id}">Delete</button>` : ''}
           </td>
         </tr>`;
     })
@@ -3411,6 +3420,28 @@ function renderQuotesTable() {
     btn.addEventListener('click', () => {
       const q = state.quotes.find((x) => x.id === btn.dataset.printQ);
       if (q) printQuote(q);
+    });
+  });
+  tbody.querySelectorAll('[data-del-q]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const q = state.quotes.find((x) => x.id === btn.dataset.delQ);
+      if (!q || (q.status || 'Draft') !== 'Draft') return;
+      const numLabel = formatQuoteNumber(q, getRepForQuote(q)) || 'this draft';
+      if (!confirm(`Delete Draft quote ${numLabel}? This cannot be undone.`)) return;
+      try {
+        if (q.attachments?.signedTicket) await store.deleteQuoteAttachment(q.attachments.signedTicket);
+        if (q.attachments?.computerOrder) await store.deleteQuoteAttachment(q.attachments.computerOrder);
+        await store.deleteQuote(q.id);
+        state.quotes = await store.getQuotes();
+        if (state.quote?.id === q.id) {
+          state.quote = createBlankQuote();
+          hydrateBuilderForm();
+        }
+        renderQuotesTable();
+        showToast(`Deleted Draft quote ${numLabel}`);
+      } catch (err) {
+        showToast(`Could not delete quote: ${err.message}`);
+      }
     });
   });
 }
@@ -3700,6 +3731,7 @@ function hydrateSettingsForm() {
   $('set-cg-good').value = s.customGlassRates?.good ?? 37.0;
   $('set-cg-better').value = s.customGlassRates?.betterUpcharge ?? 13.75;
   $('set-cg-best').value = s.customGlassRates?.bestUpcharge ?? 24.0;
+  $('set-cg-min-sqft').value = s.customGlassRates?.minSqFt ?? 3;
 
   const sb = store.getSupabaseConfig();
   $('sb-url').value = sb?.url || '';
@@ -3719,6 +3751,7 @@ async function saveSettingsForm(e) {
       good: Number($('set-cg-good').value) || 37,
       betterUpcharge: Number($('set-cg-better').value) || 13.75,
       bestUpcharge: Number($('set-cg-best').value) || 24,
+      minSqFt: Math.max(1, Number($('set-cg-min-sqft').value) || 3),
     },
   };
   state.settings = await store.saveSettings(next);
