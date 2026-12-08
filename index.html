@@ -122,7 +122,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: linear-gradient(135deg, #163d28 0%, #243b53 100%);
+  background: linear-gradient(135deg, #0d2549 0%, #173d73 100%);
 }
 .login-card {
   width: 100%;
@@ -142,7 +142,7 @@ body {
   font-weight: 800; letter-spacing: 0.5px; flex-shrink: 0;
 }
 
-.brand-logo-topbar { height: 38px; width: auto; display: block; object-fit: contain; }
+.brand-logo-topbar { height: 42px; width: auto; display: block; object-fit: contain; background: #ffffff; padding: 4px 10px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
 .brand-logo-login { height: 52px; width: auto; display: block; object-fit: contain; margin-bottom: 4px; }
 .po-logo { height: 48px; width: auto; display: block; object-fit: contain; margin-bottom: 4px; }
 .brand-badge.sm { width: 34px; height: 34px; font-size: 0.82rem; }
@@ -158,32 +158,44 @@ body {
 }
 .demo-accounts { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 
-/* Topbar */
+/* Topbar — matched to Florian Pricing App navy & gold header */
 .topbar {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  padding: 10px 20px;
+  background: linear-gradient(135deg, #0d2549 0%, #173d73 100%);
+  color: #ffffff;
+  border-bottom: 3px solid #d9822b;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 14px;
   position: sticky;
   top: 0;
   z-index: 20;
+  box-shadow: 0 4px 14px rgba(19, 49, 92, 0.18);
 }
-.topbar-left { display: flex; align-items: center; gap: 10px; }
-.topbar-title { font-weight: 700; font-size: 0.98rem; }
-.topbar-sub { font-size: 0.75rem; color: var(--muted); }
-.main-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.topbar-left > div { border-left-color: rgba(255, 255, 255, 0.25) !important; }
+.topbar-title { font-weight: 700; font-size: 1rem; color: #ffffff; }
+.topbar-sub { font-size: 0.75rem; color: #c7d9f0; }
+.main-nav {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  background: rgba(0, 0, 0, 0.22); padding: 4px; border-radius: 8px;
+}
 .nav-btn {
-  background: transparent; border: none; padding: 7px 12px;
-  border-radius: 8px; font-weight: 600; font-size: 0.88rem;
-  color: var(--muted); cursor: pointer;
+  background: transparent; border: none; padding: 7px 13px;
+  border-radius: 6px; font-weight: 600; font-size: 0.86rem;
+  color: #d6e4f7; cursor: pointer; transition: all 0.15s ease;
 }
-.nav-btn:hover { background: var(--surface-alt); color: var(--text); }
-.nav-btn.active { background: var(--primary-soft); color: var(--primary); }
+.nav-btn:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+.nav-btn.active { background: #ffffff; color: #13315c; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
 .topbar-right { display: flex; align-items: center; gap: 10px; }
-.user-pill { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; }
+.user-pill { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: #ffffff; }
+.topbar .badge { background: rgba(255, 255, 255, 0.18); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); }
+.topbar .btn-outline { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #ffffff; }
+.topbar .btn-outline:hover { background: rgba(255, 255, 255, 0.22); }
+.topbar .btn-ghost { color: #d6e4f7; }
+.topbar .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 .badge {
   font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px;
   padding: 2px 7px; border-radius: 99px; background: var(--primary-soft); color: var(--primary);
@@ -358,6 +370,24 @@ body {
 .filter-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .filter-bar input { flex: 1; min-width: 200px; }
 .settings-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+
+
+/* Order Document Uploads */
+.doc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.doc-slot {
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  background: var(--surface-alt); padding: 12px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.doc-slot-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.doc-filename { color: var(--text); font-weight: 600; word-break: break-word; }
+.doc-slot-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.doc-pill {
+  display: inline-block; padding: 2px 7px; border-radius: 99px;
+  font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+}
+.doc-pill.ok { background: #ecfdf3; color: #027a48; border: 1px solid #abefc6; }
+@media (max-width: 720px) { .doc-grid { grid-template-columns: 1fr; } }
 
 /* Modal */
 .modal-backdrop {
@@ -706,9 +736,9 @@ body {
                   <label class="field">
                     <span>Glass Tier</span>
                     <select id="cg-tier">
-                      <option value="good">Good — CL/CL ($37.00/sqft)</option>
-                      <option value="better">Better — G70/CL ($50.75/sqft)</option>
-                      <option value="best">Best — 55/27 ($61.00/sqft)</option>
+                      <option value="good">Clear Insulated ($37.00/sqft)</option>
+                      <option value="better">Low-E ($50.75/sqft)</option>
+                      <option value="best">Super Low-E ($61.00/sqft)</option>
                     </select>
                   </label>
                   <label class="field">
@@ -792,6 +822,20 @@ body {
                 <span>Order Notes (optional, shown on PDF)</span>
                 <textarea id="q-notes" rows="2" placeholder="Special delivery instructions, color/finish notes, etc."></textarea>
               </label>
+            </div>
+
+            <!-- Approved Order Documents -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Order Documents (Signed Ticket &amp; Computer Order)</h3>
+                <span class="muted sm-text">PDF, JPG, PNG, or Word</span>
+              </div>
+              <input type="file" id="file-signed-ticket" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" />
+              <input type="file" id="file-computer-order" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" />
+              <div class="doc-grid">
+                <div id="slot-signed-ticket" class="doc-slot"></div>
+                <div id="slot-computer-order" class="doc-slot"></div>
+              </div>
             </div>
           </div>
 
@@ -919,6 +963,7 @@ body {
             <select id="quotes-rep-filter">
               <option value="ALL">All Reps</option>
             </select>
+            <button type="button" id="btn-export-quotes" class="btn btn-outline">Export CSV</button>
           </div>
 
           <div class="table-wrap">
@@ -931,6 +976,7 @@ body {
                   <th>Orig Order #</th>
                   <th>Sales Rep</th>
                   <th>Status</th>
+                  <th>Docs</th>
                   <th class="num">Total Shipped</th>
                   <th class="num">Actions</th>
                 </tr>
@@ -1029,15 +1075,15 @@ body {
                   <input type="number" id="set-cc-fee" step="0.1" min="0" />
                 </label>
                 <label class="field">
-                  <span>Custom Glass Good ($/sqft)</span>
+                  <span>Custom Glass Clear Insulated ($/sqft)</span>
                   <input type="number" id="set-cg-good" step="0.01" min="0" />
                 </label>
                 <label class="field">
-                  <span>Better Upcharge (+$/sqft)</span>
+                  <span>Low-E Upcharge (+$/sqft)</span>
                   <input type="number" id="set-cg-better" step="0.01" min="0" />
                 </label>
                 <label class="field">
-                  <span>Best Upcharge (+$/sqft)</span>
+                  <span>Super Low-E Upcharge (+$/sqft)</span>
                   <input type="number" id="set-cg-best" step="0.01" min="0" />
                 </label>
               </div>
@@ -1153,19 +1199,19 @@ const CATEGORIES = [
 ];
 const INITIAL_CATALOG = [
   // --- Glass Replacement (SqFt rounded to nearest whole #, Weight = 3.5 × SqFt) ---
-  { id: 'gl-a-cl', category: 'Glass Replacement', description: 'A-Lite CL/CL Glass (30"x46")', price: 295.00, sqft: 10, weight: 35, active: true },
-  { id: 'gl-a-bet', category: 'Glass Replacement', description: 'A-Lite Better/CL Glass (30"x46")', price: 415.00, sqft: 10, weight: 35, active: true },
-  { id: 'gl-a-best', category: 'Glass Replacement', description: 'A-Lite Best/CL Glass (30"x46")', price: 505.00, sqft: 10, weight: 35, active: true },
-  { id: 'gl-b-cl', category: 'Glass Replacement', description: 'B-Lite CL/CL Glass (30"x39-1/8")', price: 695.00, sqft: 9, weight: 31.5, active: true },
-  { id: 'gl-b-bet', category: 'Glass Replacement', description: 'B-Lite Better/CL Glass (30"x39-1/8")', price: 875.00, sqft: 9, weight: 31.5, active: true },
-  { id: 'gl-p-cl', category: 'Glass Replacement', description: 'P-Lite CL/CL Glass (32"x34")', price: 575.00, sqft: 8, weight: 28, active: true },
-  { id: 'gl-p-bet', category: 'Glass Replacement', description: 'P-Lite Better/CL Glass (32"x34")', price: 675.00, sqft: 8, weight: 28, active: true },
-  { id: 'gl-c-cl', category: 'Glass Replacement', description: 'C-Lite CL/CL Glass (30"x31-1/4")', price: 210.00, sqft: 7, weight: 24.5, active: true },
-  { id: 'gl-c-bet', category: 'Glass Replacement', description: 'C-Lite Better/CL Glass (30"x31-1/4")', price: 295.00, sqft: 7, weight: 24.5, active: true },
-  { id: 'gl-c-best', category: 'Glass Replacement', description: 'C-Lite Best/CL Glass (30"x31-1/4")', price: 355.00, sqft: 7, weight: 24.5, active: true },
-  { id: 'gl-se-cl', category: 'Glass Replacement', description: 'SE-Lite CL/CL Glass (30"x36-1/4")', price: 245.00, sqft: 8, weight: 28, active: true },
-  { id: 'gl-se-bet', category: 'Glass Replacement', description: 'SE-Lite Better/CL Glass (30"x36-1/4")', price: 345.00, sqft: 8, weight: 28, active: true },
-  { id: 'gl-se-best', category: 'Glass Replacement', description: 'SE-Lite Best/CL Glass (30"x36-1/4")', price: 420.00, sqft: 8, weight: 28, active: true },
+  { id: 'gl-a-cl', category: 'Glass Replacement', description: 'A-Lite Clear Insulated Glass (30"x46")', price: 295.00, sqft: 10, weight: 35, active: true },
+  { id: 'gl-a-bet', category: 'Glass Replacement', description: 'A-Lite Low-E Glass (30"x46")', price: 415.00, sqft: 10, weight: 35, active: true },
+  { id: 'gl-a-best', category: 'Glass Replacement', description: 'A-Lite Super Low-E Glass (30"x46")', price: 505.00, sqft: 10, weight: 35, active: true },
+  { id: 'gl-b-cl', category: 'Glass Replacement', description: 'B-Lite Clear Insulated Glass (30"x39-1/8")', price: 695.00, sqft: 9, weight: 31.5, active: true },
+  { id: 'gl-b-bet', category: 'Glass Replacement', description: 'B-Lite Low-E Glass (30"x39-1/8")', price: 875.00, sqft: 9, weight: 31.5, active: true },
+  { id: 'gl-p-cl', category: 'Glass Replacement', description: 'P-Lite Clear Insulated Glass (32"x34")', price: 575.00, sqft: 8, weight: 28, active: true },
+  { id: 'gl-p-bet', category: 'Glass Replacement', description: 'P-Lite Low-E Glass (32"x34")', price: 675.00, sqft: 8, weight: 28, active: true },
+  { id: 'gl-c-cl', category: 'Glass Replacement', description: 'C-Lite Clear Insulated Glass (30"x31-1/4")', price: 210.00, sqft: 7, weight: 24.5, active: true },
+  { id: 'gl-c-bet', category: 'Glass Replacement', description: 'C-Lite Low-E Glass (30"x31-1/4")', price: 295.00, sqft: 7, weight: 24.5, active: true },
+  { id: 'gl-c-best', category: 'Glass Replacement', description: 'C-Lite Super Low-E Glass (30"x31-1/4")', price: 355.00, sqft: 7, weight: 24.5, active: true },
+  { id: 'gl-se-cl', category: 'Glass Replacement', description: 'SE-Lite Clear Insulated Glass (30"x36-1/4")', price: 245.00, sqft: 8, weight: 28, active: true },
+  { id: 'gl-se-bet', category: 'Glass Replacement', description: 'SE-Lite Low-E Glass (30"x36-1/4")', price: 345.00, sqft: 8, weight: 28, active: true },
+  { id: 'gl-se-best', category: 'Glass Replacement', description: 'SE-Lite Super Low-E Glass (30"x36-1/4")', price: 420.00, sqft: 8, weight: 28, active: true },
 
   // --- Single Pane Glass (SqFt rounded to nearest whole #, Weight = 3.5 × SqFt) ---
   { id: 'sp-a', category: 'Single Pane Glass', description: 'A-Lite Single Pane Clear (30"x46")', price: 147.50, sqft: 10, weight: 35, active: true },
@@ -1383,13 +1429,13 @@ function calculateCustomGlass({ lengthIn, widthIn, tier, shape, rates }) {
   const shapeAdd = Number(rates?.shapeAddon ?? 275.0);
 
   let ratePerSqFt = baseRate;
-  let tierLabel = 'Good (CL/CL)';
+  let tierLabel = 'Clear Insulated';
   if (tier === 'better') {
     ratePerSqFt = round2(baseRate + betterUp);
-    tierLabel = 'Better (G70/CL)';
+    tierLabel = 'Low-E';
   } else if (tier === 'best') {
     ratePerSqFt = round2(baseRate + bestUp);
-    tierLabel = 'Best (55/27)';
+    tierLabel = 'Super Low-E';
   }
 
   let shapeAddon = 0;
@@ -1527,7 +1573,7 @@ function calculateQuoteTotals(quote, settings) {
 
 
 const STORAGE_KEYS = {
-  CATALOG: 'fsp_catalog_v3',
+  CATALOG: 'fsp_catalog_v4',
   QUOTES: 'fsp_quotes_v1',
   REPS: 'fsp_reps_v1',
   SETTINGS: 'fsp_settings_v1',
@@ -2011,6 +2057,69 @@ class DataStore {
     const quotes = readJSON(STORAGE_KEYS.QUOTES, []).filter((q) => q.id !== id);
     writeJSON(STORAGE_KEYS.QUOTES, quotes);
   }
+
+  // --- Quote File Attachments (Signed Ticket & Computer Order) ---
+  async uploadQuoteAttachment(quoteId, docType, file) {
+    const safeName = (file.name || 'document').replace(/[^a-zA-Z0-9._-]+/g, '_');
+    const uploadedAt = new Date().toISOString();
+    const uploadedBy = this.currentUser?.name || '';
+
+    if (this.mode === 'supabase') {
+      const path = `${quoteId}/${docType}-${Date.now()}-${safeName}`;
+      const { error } = await this.supabase.storage
+        .from('quote-files')
+        .upload(path, file, { upsert: true, contentType: file.type || undefined });
+      if (error) throw new Error(error.message);
+      return {
+        storage: 'supabase',
+        path,
+        fileName: file.name,
+        mimeType: file.type || '',
+        size: file.size || 0,
+        uploadedAt,
+        uploadedBy,
+      };
+    }
+
+    // Local Mode fallback (stores as data URL for testing; keep under 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      throw new Error('In Local Mode, test files must be under 2 MB. Connect Supabase for large PDFs.');
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+    return {
+      storage: 'local',
+      dataUrl,
+      fileName: file.name,
+      mimeType: file.type || '',
+      size: file.size || 0,
+      uploadedAt,
+      uploadedBy,
+    };
+  }
+
+  async getAttachmentUrl(att) {
+    if (!att) return null;
+    if (att.storage === 'supabase' && att.path && this.mode === 'supabase') {
+      const { data, error } = await this.supabase.storage
+        .from('quote-files')
+        .createSignedUrl(att.path, 300);
+      if (error) throw new Error(error.message);
+      return data.signedUrl;
+    }
+    return att.dataUrl || null;
+  }
+
+  async deleteQuoteAttachment(att) {
+    if (att?.storage === 'supabase' && att.path && this.mode === 'supabase') {
+      const { error } = await this.supabase.storage.from('quote-files').remove([att.path]);
+      if (error) console.warn('Storage delete warning:', error.message);
+    }
+  }
 }
 const store = new DataStore();
 
@@ -2345,6 +2454,10 @@ function createBlankQuote() {
     freight: 0,
     estimatedLabor: 0,
     notes: '',
+    attachments: {
+      signedTicket: null,
+      computerOrder: null,
+    },
   };
 }
 
@@ -2577,10 +2690,15 @@ function bindStaticEvents() {
   $('btn-preview-pdf').addEventListener('click', previewCurrentQuotePDF);
   $('btn-print-pdf').addEventListener('click', () => printQuote(state.quote));
 
-  // Quotes filters
+  // Quote document uploads (Signed Ticket & Computer Order)
+  $('file-signed-ticket').addEventListener('change', (e) => handleAttachmentUpload('signedTicket', e.target));
+  $('file-computer-order').addEventListener('change', (e) => handleAttachmentUpload('computerOrder', e.target));
+
+  // Quotes filters & export
   $('quotes-search').addEventListener('input', renderQuotesTable);
   $('quotes-status-filter').addEventListener('change', renderQuotesTable);
   $('quotes-rep-filter').addEventListener('change', renderQuotesTable);
+  $('btn-export-quotes').addEventListener('click', exportFilteredQuotesCSV);
 
   // Catalog Manager
   $('cat-mgr-category').addEventListener('change', renderCatalogManager);
@@ -2678,6 +2796,7 @@ function hydrateBuilderForm() {
   $('q-labor').value = q.estimatedLabor || 0;
 
   renderQuoteItems();
+  renderAttachmentsUI();
   updateTotalsUI();
 }
 
@@ -2913,10 +3032,119 @@ function duplicateQuote(sourceQuote) {
   copy.status = 'Draft';
   copy.quoteDate = todayISO();
   copy.repId = state.user?.id || copy.repId;
+  copy.attachments = { signedTicket: null, computerOrder: null };
   state.quote = copy;
   hydrateBuilderForm();
   switchView('builder');
   showToast('Duplicated quote as new Draft — click Save Quote to assign a new Quote #');
+}
+
+function renderAttachmentsUI() {
+  const att = state.quote.attachments || { signedTicket: null, computerOrder: null };
+  state.quote.attachments = att;
+
+  const renderSlot = (slotId, docType, label, fileInputId) => {
+    const el = $(slotId);
+    if (!el) return;
+    const item = att[docType];
+    if (!item) {
+      el.innerHTML = `
+        <div class="doc-slot-info">
+          <strong>${label}</strong>
+          <span class="muted sm-text">No file uploaded yet</span>
+        </div>
+        <div class="doc-slot-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-trigger-upload="${fileInputId}">Upload File</button>
+        </div>`;
+    } else {
+      const dateStr = item.uploadedAt ? new Date(item.uploadedAt).toLocaleDateString() : '';
+      const meta = [dateStr, item.uploadedBy].filter(Boolean).join(' • ');
+      el.innerHTML = `
+        <div class="doc-slot-info">
+          <strong>${label} <span class="doc-pill ok">Uploaded ✓</span></strong>
+          <span class="sm-text doc-filename">${item.fileName}</span>
+          ${meta ? `<span class="muted" style="font-size:0.75rem;">${meta}</span>` : ''}
+        </div>
+        <div class="doc-slot-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-view-doc="${docType}">View</button>
+          <button type="button" class="btn btn-outline btn-sm" data-trigger-upload="${fileInputId}">Replace</button>
+          <button type="button" class="btn btn-ghost btn-sm danger-text" data-remove-doc="${docType}">Remove</button>
+        </div>`;
+    }
+
+    el.querySelectorAll('[data-trigger-upload]').forEach((btn) => {
+      btn.addEventListener('click', () => $(btn.dataset.triggerUpload)?.click());
+    });
+    el.querySelectorAll('[data-view-doc]').forEach((btn) => {
+      btn.addEventListener('click', () => viewAttachment(btn.dataset.viewDoc));
+    });
+    el.querySelectorAll('[data-remove-doc]').forEach((btn) => {
+      btn.addEventListener('click', () => removeAttachment(btn.dataset.removeDoc));
+    });
+  };
+
+  renderSlot('slot-signed-ticket', 'signedTicket', 'Signed Copy of Ticket', 'file-signed-ticket');
+  renderSlot('slot-computer-order', 'computerOrder', 'Computer Order', 'file-computer-order');
+}
+
+async function handleAttachmentUpload(docType, inputEl) {
+  const file = inputEl.files?.[0];
+  inputEl.value = '';
+  if (!file) return;
+
+  try {
+    showToast(`Uploading ${file.name}...`);
+    // Ensure quote is saved first so we have a stable quote ID
+    if (!state.quote.id) {
+      const t = calculateQuoteTotals(state.quote, state.settings);
+      state.quote._cachedTotalShipped = t.totalShipped;
+      state.quote = await store.saveQuote(state.quote);
+    }
+    const prev = state.quote.attachments?.[docType];
+    const uploaded = await store.uploadQuoteAttachment(state.quote.id, docType, file);
+    if (prev) {
+      await store.deleteQuoteAttachment(prev);
+    }
+    state.quote.attachments = { ...(state.quote.attachments || {}), [docType]: uploaded };
+    state.quote = await store.saveQuote(state.quote);
+    state.quotes = await store.getQuotes();
+    hydrateBuilderForm();
+    renderQuotesTable();
+    showToast(`Uploaded ${file.name}`);
+  } catch (err) {
+    showToast(`Upload failed: ${err.message}`);
+  }
+}
+
+async function viewAttachment(docType) {
+  const att = state.quote.attachments?.[docType];
+  if (!att) return;
+  try {
+    const url = await store.getAttachmentUrl(att);
+    if (!url) throw new Error('File URL unavailable');
+    window.open(url, '_blank', 'noopener');
+  } catch (err) {
+    showToast(`Could not open file: ${err.message}`);
+  }
+}
+
+async function removeAttachment(docType) {
+  const att = state.quote.attachments?.[docType];
+  if (!att) return;
+  if (!confirm(`Remove "${att.fileName}" from this quote?`)) return;
+  try {
+    await store.deleteQuoteAttachment(att);
+    state.quote.attachments[docType] = null;
+    if (state.quote.id) {
+      state.quote = await store.saveQuote(state.quote);
+      state.quotes = await store.getQuotes();
+      renderQuotesTable();
+    }
+    renderAttachmentsUI();
+    showToast('Document removed');
+  } catch (err) {
+    showToast(`Error removing file: ${err.message}`);
+  }
 }
 
 function getRepForQuote(quote) {
@@ -2949,12 +3177,12 @@ function printQuote(quote) {
 
 // ==================== SAVED QUOTES ====================
 
-function renderQuotesTable() {
+function getFilteredQuotes() {
   const query = ($('quotes-search').value || '').trim().toLowerCase();
   const statusFilter = $('quotes-status-filter').value;
   const repFilter = $('quotes-rep-filter').value;
 
-  const filtered = state.quotes.filter((q) => {
+  return state.quotes.filter((q) => {
     if (statusFilter !== 'ALL' && q.status !== statusFilter) return false;
     if (repFilter !== 'ALL' && q.repId !== repFilter) return false;
     if (query) {
@@ -2965,10 +3193,112 @@ function renderQuotesTable() {
     }
     return true;
   });
+}
+
+function csvCell(val) {
+  const s = String(val ?? '');
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportFilteredQuotesCSV() {
+  const filtered = getFilteredQuotes();
+  if (!filtered.length) {
+    showToast('No quotes match the current filter to export');
+    return;
+  }
+
+  const headers = [
+    'Quote #',
+    'Date',
+    'Status',
+    'Sales Rep',
+    'AD Code',
+    'Orig Order #',
+    'Customer Name',
+    'Phone',
+    'Email',
+    'Ship To Address',
+    'City',
+    'State',
+    'ZIP',
+    'Total SqFt',
+    'Total Weight (lbs)',
+    'Material Cost',
+    'Discount %',
+    'Discount ($)',
+    'Sales Tax ($)',
+    'Boxing ($)',
+    'E.S.C. ($)',
+    'Our Freight Cost ($)',
+    'Customer Freight ($)',
+    'Total Shipped ($)',
+    'Total If CC Used ($)',
+    'Est. Labor ($)',
+    'Line Items',
+  ];
+
+  const rows = filtered.map((q) => {
+    const rep = getRepForQuote(q);
+    const t = calculateQuoteTotals(q, state.settings);
+    const ship = q.shipTo || {};
+    const addr = [ship.address1, ship.address2].filter(Boolean).join(' ');
+    const itemsSummary = (q.items || [])
+      .map((it) => `${it.qty}x ${it.description}`)
+      .join('; ');
+
+    return [
+      formatQuoteNumber(q, rep),
+      q.quoteDate || '',
+      q.status || 'Draft',
+      rep?.name || '',
+      q.adCode || 'Standard',
+      q.origOrderNum || '',
+      ship.name || '',
+      ship.phone || '',
+      ship.email || '',
+      addr,
+      ship.city || '',
+      ship.state || '',
+      ship.zip || '',
+      t.totalSqFt,
+      t.totalWeight,
+      t.materialCost.toFixed(2),
+      t.discountPercent,
+      t.discountAmount.toFixed(2),
+      t.salesTaxAmount.toFixed(2),
+      t.boxingTotal.toFixed(2),
+      t.surchargeAmount.toFixed(2),
+      t.freightCost.toFixed(2),
+      t.freightTotal.toFixed(2),
+      t.totalShipped.toFixed(2),
+      t.totalWithCC.toFixed(2),
+      t.estimatedLabor.toFixed(2),
+      itemsSummary,
+    ];
+  });
+
+  const csvLines = [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF' + csvLines], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const statusTag = $('quotes-status-filter').value === 'ALL' ? 'all' : $('quotes-status-filter').value.toLowerCase();
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `florian-quotes-${statusTag}-${todayISO()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`Exported ${filtered.length} quote${filtered.length === 1 ? '' : 's'} to CSV`);
+}
+
+function renderQuotesTable() {
+  const filtered = getFilteredQuotes();
 
   const tbody = $('quotes-tbody');
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center; padding:24px;">No saved quotes match your filters.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center; padding:24px;">No saved quotes match your filters.</td></tr>`;
     return;
   }
 
@@ -2977,6 +3307,12 @@ function renderQuotesTable() {
       const rep = getRepForQuote(q);
       const totals = calculateQuoteTotals(q, state.settings);
       const formattedNum = formatQuoteNumber(q, rep) || '—';
+      const hasSigned = Boolean(q.attachments?.signedTicket);
+      const hasOrder = Boolean(q.attachments?.computerOrder);
+      const docsHtml =
+        hasSigned || hasOrder
+          ? `${hasSigned ? '<span class="doc-pill ok">Signed ✓</span> ' : ''}${hasOrder ? '<span class="doc-pill ok">Order ✓</span>' : ''}`
+          : '<span class="muted sm-text">—</span>';
       return `
         <tr>
           <td><strong>${formattedNum}</strong></td>
@@ -2985,6 +3321,7 @@ function renderQuotesTable() {
           <td>${q.origOrderNum || '—'}</td>
           <td>${rep?.name || '—'}</td>
           <td><span class="status-badge status-${q.status || 'Draft'}">${q.status || 'Draft'}</span></td>
+          <td>${docsHtml}</td>
           <td class="num"><strong>${formatCurrency(totals.totalShipped)}</strong></td>
           <td class="num">
             <button class="btn btn-outline btn-sm" data-open-q="${q.id}">Open</button>
