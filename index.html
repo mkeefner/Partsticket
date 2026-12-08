@@ -207,6 +207,7 @@ body {
 .status-Draft { background: #eef2f6; color: #364152; }
 .status-Sent { background: #eff8ff; color: #175cd3; }
 .status-Approved { background: #ecfdf3; color: #027a48; }
+.status-Sent-to-Production { background: #f3e8ff; color: #6b21a8; }
 .status-Cancelled { background: var(--danger-soft); color: var(--danger); }
 
 /* Main Content */
@@ -627,7 +628,7 @@ body {
                       <option value="Draft">Draft</option>
                       <option value="Sent">Sent</option>
                       <option value="Approved">Approved</option>
-                      <option value="Cancelled">Cancelled</option>
+                      <option value="Sent to Production" id="opt-sent-prod" disabled>Sent to Production (upload Computer Order first)</option>
                     </select>
                   </label>
                   <label class="field-inline">
@@ -965,7 +966,7 @@ body {
               <option value="Draft">Draft</option>
               <option value="Sent">Sent</option>
               <option value="Approved">Approved</option>
-              <option value="Cancelled">Cancelled</option>
+              <option value="Sent to Production">Sent to Production</option>
             </select>
             <select id="quotes-rep-filter">
               <option value="ALL">All Reps</option>
@@ -3130,6 +3131,20 @@ function renderAttachmentsUI() {
 
   renderSlot('slot-signed-ticket', 'signedTicket', 'Signed Copy of Ticket', 'file-signed-ticket');
   renderSlot('slot-computer-order', 'computerOrder', 'Computer Order', 'file-computer-order');
+
+  // Lock "Sent to Production" status until a Computer Order has been uploaded
+  const hasComputerOrder = Boolean(att.computerOrder);
+  const optProd = $('opt-sent-prod');
+  if (optProd) {
+    optProd.disabled = !hasComputerOrder;
+    optProd.textContent = hasComputerOrder
+      ? 'Sent to Production'
+      : 'Sent to Production (upload Computer Order first)';
+  }
+  if (!hasComputerOrder && state.quote.status === 'Sent to Production') {
+    state.quote.status = 'Approved';
+    $('q-status').value = 'Approved';
+  }
 }
 
 async function handleAttachmentUpload(docType, inputEl) {
@@ -3365,7 +3380,7 @@ function renderQuotesTable() {
           <td>${q.shipTo?.name || '<span class="muted">Unnamed</span>'}</td>
           <td>${q.origOrderNum || '—'}</td>
           <td>${rep?.name || '—'}</td>
-          <td><span class="status-badge status-${q.status || 'Draft'}">${q.status || 'Draft'}</span></td>
+          <td><span class="status-badge status-${(q.status || 'Draft').replace(/\s+/g, '-')}">${q.status || 'Draft'}</span></td>
           <td>${docsHtml}</td>
           <td class="num"><strong>${formatCurrency(totals.totalShipped)}</strong></td>
           <td class="num">
