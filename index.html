@@ -561,6 +561,7 @@ body {
           <span id="user-name-label"></span>
           <span id="user-role-badge" class="badge"></span>
         </div>
+        <button id="btn-change-pin" class="btn btn-outline btn-sm">Change PIN</button>
         <button id="btn-signout" class="btn btn-ghost btn-sm">Sign Out</button>
       </div>
     </header>
@@ -1088,12 +1089,11 @@ body {
   <script type="module">
 // ==================== config.js ====================
 // Florian Solar Products — Parts Pricing App Configuration
-// Leave SUPABASE_URL and SUPABASE_ANON_KEY blank to run in instant Local Mode (browser storage).
-// Fill them in after running supabase/schema.sql & supabase/seed.sql to enable multi-rep cloud sync.
+// Connected to Supabase Cloud (Multi-Rep Sync)
 
 window.FLORIAN_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://isrhilqzsbvqxeybudqb.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_hDeVJ0YWRvOgHxL-47o9sg__4UMX-xR',
 };
 
 // ==================== js/catalog-data.js ====================
@@ -1709,6 +1709,29 @@ class DataStore {
     }
     this.currentUser = null;
     localStorage.removeItem(STORAGE_KEYS.SESSION);
+  }
+
+  async updateMyPin(pin) {
+    const cleanPin = String(pin || '').trim();
+    if (!/^\d{4}$/.test(cleanPin)) {
+      throw new Error('PIN must be exactly 4 digits.');
+    }
+    if (this.mode === 'supabase') {
+      const { error } = await this.supabase.auth.updateUser({
+        password: normalizePinPassword(cleanPin),
+      });
+      if (error) throw new Error(error.message);
+      return true;
+    }
+    if (!this.currentUser) throw new Error('Not signed in.');
+    const reps = readJSON(STORAGE_KEYS.REPS, INITIAL_REPS);
+    const idx = reps.findIndex((r) => r.id === this.currentUser.id);
+    if (idx >= 0) {
+      reps[idx].password = cleanPin;
+      writeJSON(STORAGE_KEYS.REPS, reps);
+      this.currentUser = reps[idx];
+    }
+    return true;
   }
 
   // --- Settings ---
@@ -2421,6 +2444,8 @@ function bindStaticEvents() {
       $('login-password').value = btn.dataset.demoPass;
     });
   });
+
+  $('btn-change-pin').addEventListener('click', openChangePinModal);
 
   $('btn-signout').addEventListener('click', async () => {
     await store.signOut();
@@ -3303,6 +3328,57 @@ async function saveSettingsForm(e) {
   updateCustomGlassPreview();
   updateTotalsUI();
   showToast('Global pricing defaults saved');
+}
+
+function openChangePinModal() {
+  openModal(
+    'Change My 4-Digit PIN',
+    `<form id="change-pin-form" class="stack-sm">
+      <p class="muted sm-text">Set a new 4-digit PIN for <strong>${state.user?.name || 'your account'}</strong>.</p>
+      <div class="form-grid-2">
+        <label class="field">
+          <span>New 4-Digit PIN</span>
+          <input type="password" id="cp-pin1" required inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="••••" autocomplete="new-password" />
+        </label>
+        <label class="field">
+          <span>Confirm 4-Digit PIN</span>
+          <input type="password" id="cp-pin2" required inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="••••" autocomplete="new-password" />
+        </label>
+      </div>
+      <div id="cp-error" class="error-text hidden"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+        <button type="button" class="btn btn-outline" id="cp-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save New PIN</button>
+      </div>
+    </form>`
+  );
+
+  $('cp-cancel').addEventListener('click', closeModal);
+  $('change-pin-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('cp-error');
+    errEl.classList.add('hidden');
+    const p1 = ($('cp-pin1').value || '').trim();
+    const p2 = ($('cp-pin2').value || '').trim();
+    if (!/^\d{4}$/.test(p1)) {
+      errEl.textContent = 'PIN must be exactly 4 digits.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (p1 !== p2) {
+      errEl.textContent = 'PINs do not match.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    try {
+      await store.updateMyPin(p1);
+      closeModal();
+      showToast('PIN updated! Use your new 4-digit PIN next time you sign in.');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
 }
 
 function saveSupabaseForm(e) {
