@@ -1410,7 +1410,14 @@ function getRepInitials(rep) {
 function formatQuoteNumber(quote, rep) {
   if (!quote?.quoteNumber) return '';
   const initials = getRepInitials(rep);
-  return `${initials}${quote.quoteNumber}`;
+  const ad = String(quote.adCode || 'Standard').trim();
+  let suffix = '';
+  if (ad === 'Warranty') {
+    suffix = 'WA';
+  } else if (!['Standard', 'Contractor', 'Dealer', 'Special'].includes(ad)) {
+    suffix = 'ERR';
+  }
+  return `${initials}${quote.quoteNumber}${suffix}`;
 }
 
 /**
@@ -2627,6 +2634,14 @@ function bindStaticEvents() {
   bindQuoteField('q-status', (v) => (state.quote.status = v));
   bindQuoteField('q-date', (v) => (state.quote.quoteDate = v));
   bindQuoteField('q-orig-order', (v) => (state.quote.origOrderNum = v));
+  const refreshQuoteNumberDisplay = () => {
+    const formatted = formatQuoteNumber(state.quote, getRepForQuote(state.quote));
+    $('q-number').value = formatted;
+    $('builder-heading').textContent = formatted
+      ? `Parts Order Quote ${formatted}`
+      : 'New Parts Order Quote';
+  };
+
   $('q-ad-code').addEventListener('change', (e) => {
     const val = e.target.value;
     const isOther = val === 'Other';
@@ -2637,17 +2652,15 @@ function bindStaticEvents() {
     } else {
       state.quote.adCode = val;
     }
+    refreshQuoteNumberDisplay();
   });
   $('q-ad-code-other').addEventListener('input', (e) => {
     state.quote.adCode = e.target.value.trim() || 'Other';
+    refreshQuoteNumberDisplay();
   });
   bindQuoteField('q-rep', (v) => {
     state.quote.repId = v;
-    const formatted = formatQuoteNumber(state.quote, getRepForQuote(state.quote));
-    $('q-number').value = formatted;
-    $('builder-heading').textContent = formatted
-      ? `Parts Order Quote ${formatted}`
-      : 'New Parts Order Quote';
+    refreshQuoteNumberDisplay();
   });
   bindQuoteField('ship-name', (v) => (state.quote.shipTo.name = v));
   bindQuoteField('ship-phone', (v) => (state.quote.shipTo.phone = v));
