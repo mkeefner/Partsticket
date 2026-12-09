@@ -205,7 +205,7 @@ body {
   font-size: 0.78rem; font-weight: 600;
 }
 .status-Draft { background: #eef2f6; color: #364152; }
-.status-Sent { background: #eff8ff; color: #175cd3; }
+.status-Sent, .status-Sent-to-Customer { background: #eff8ff; color: #175cd3; }
 .status-Approved { background: #ecfdf3; color: #027a48; }
 .status-Sent-to-Production { background: #f3e8ff; color: #6b21a8; }
 .status-Cancelled { background: var(--danger-soft); color: var(--danger); }
@@ -609,8 +609,8 @@ body {
             <button id="btn-new-quote" class="btn btn-outline">New Quote</button>
             <button id="btn-duplicate-quote" class="btn btn-outline hidden">Duplicate</button>
             <button id="btn-preview-pdf" class="btn btn-outline">Preview PDF</button>
-            <button id="btn-print-pdf" class="btn btn-secondary">Print / Save PDF</button>
             <button id="btn-save-quote" class="btn btn-primary">Save Quote</button>
+            <button id="btn-print-pdf" class="btn btn-secondary">Print / Save PDF</button>
           </div>
         </div>
 
@@ -626,7 +626,7 @@ body {
                     <span>Status</span>
                     <select id="q-status">
                       <option value="Draft">Draft</option>
-                      <option value="Sent">Sent</option>
+                      <option value="Sent to Customer">Sent to Customer</option>
                       <option value="Approved">Approved</option>
                       <option value="Sent to Production" id="opt-sent-prod" disabled>Sent to Production (upload Computer Order first)</option>
                     </select>
@@ -964,7 +964,7 @@ body {
             <select id="quotes-status-filter">
               <option value="ALL">All Statuses</option>
               <option value="Draft">Draft</option>
-              <option value="Sent">Sent</option>
+              <option value="Sent to Customer">Sent to Customer</option>
               <option value="Approved">Approved</option>
               <option value="Sent to Production">Sent to Production</option>
             </select>
@@ -2739,7 +2739,7 @@ function bindStaticEvents() {
   $('btn-duplicate-quote').addEventListener('click', () => duplicateQuote(state.quote));
   $('btn-save-quote').addEventListener('click', saveCurrentQuote);
   $('btn-preview-pdf').addEventListener('click', previewCurrentQuotePDF);
-  $('btn-print-pdf').addEventListener('click', () => printQuote(state.quote));
+  $('btn-print-pdf').addEventListener('click', () => printQuote(state.quote, true));
 
   // Quote document uploads (Signed Ticket & Computer Order)
   $('file-signed-ticket').addEventListener('change', (e) => handleAttachmentUpload('signedTicket', e.target));
@@ -3233,13 +3233,33 @@ function previewCurrentQuotePDF() {
   );
   $('modal-print-now').addEventListener('click', () => {
     closeModal();
-    printQuote(state.quote);
+    printQuote(state.quote, true);
   });
 }
 
-function printQuote(quote) {
-  const rep = getRepForQuote(quote);
-  $('print-root').innerHTML = renderPrintableOrderHTML(quote, rep, state.settings);
+async function printQuote(quote, isCurrentBuilder = false) {
+  let target = quote;
+  // Auto-advance Draft quotes to "Sent to Customer" when Print / Save PDF is clicked
+  // (preserves Approved / Sent to Production if reprinting later)
+  if ((target.status || 'Draft') === 'Draft') {
+    target.status = 'Sent to Customer';
+    try {
+      const t = calculateQuoteTotals(target, state.settings);
+      target._cachedTotalShipped = t.totalShipped;
+      target = await store.saveQuote(target);
+      if (isCurrentBuilder || state.quote?.id === target.id) {
+        state.quote = target;
+        hydrateBuilderForm();
+      }
+      state.quotes = await store.getQuotes();
+      renderQuotesTable();
+      showToast(`Quote ${formatQuoteNumber(target, getRepForQuote(target))} marked Sent to Customer`);
+    } catch (err) {
+      showToast(`Note: could not auto-save status (${err.message})`);
+    }
+  }
+  const rep = getRepForQuote(target);
+  $('print-root').innerHTML = renderPrintableOrderHTML(target, rep, state.settings);
   window.print();
 }
 
@@ -3419,7 +3439,7 @@ function renderQuotesTable() {
   tbody.querySelectorAll('[data-print-q]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const q = state.quotes.find((x) => x.id === btn.dataset.printQ);
-      if (q) printQuote(q);
+      if (q) printQuote(q, state.quote?.id === q.id);
     });
   });
   tbody.querySelectorAll('[data-del-q]').forEach((btn) => {
